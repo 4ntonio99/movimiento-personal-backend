@@ -1,0 +1,89 @@
+<p align="center">
+  <a href="#" target="blank">
+    <img src="https://raw.githubusercontent.com/trash-factory/outline-icons/main/icons/sync.svg" width="100" alt="Bridge Logo" style="filter: invert(48%) sepia(79%) saturate(2476%) hue-rotate(328deg) brightness(118%) contrast(119%);" />
+  </a>
+</p>
+
+<h1 align="center">Data Bridge: Sync Engine & API</h1>
+
+<p align="center">
+  Un orquestador progresivo diseñado para la sincronización de datos crítica entre <b>Progress OpenEdge (CDC)</b> y <b>MySQL</b>.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Progress-OpenEdge_12.x-00549A?style=for-the-badge&logo=progress&logoColor=white" alt="Progress" />
+  <img src="https://img.shields.io/badge/MySQL-8.0+-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL" />
+  <img src="https://img.shields.io/badge/Architecture-Hexagonal-FF6600?style=for-the-badge&logo=architecture" alt="Architecture" />
+</p>
+
+<p align="center">
+  <a href="https://nestjs.com/" target="_blank"><img src="https://img.shields.io/badge/NestJS-v10+-E0234E?logo=nestjs&logoColor=white" alt="NestJS Version" /></a>
+  <a href="https://nodejs.org/" target="_blank"><img src="https://img.shields.io/badge/Node.js-v18+-339933?logo=node.js&logoColor=white" alt="Node Version" /></a>
+  <a href="https://www.typescriptlang.org/" target="_blank"><img src="https://img.shields.io/badge/Type-TypeScript-3178C6?logo=typescript&logoColor=white" alt="TypeScript" /></a>
+</p>
+
+---
+
+## 🏛️ Manifiesto de Arquitectura & Ideología
+
+Este proyecto no es un CRUD convencional; es un **Sistema de Replicación e Interoperabilidad**. Se rige por tres pilares fundamentales para garantizar que el crecimiento sea sostenible:
+
+### ⚙️ El Motor: Change Data Capture (CDC)
+A diferencia de las consultas `SELECT` masivas que saturan el Legacy, este proyecto utiliza la ideología de **CDC**. 
+* **No preguntamos "¿Qué hay?"; preguntamos "¿Qué cambió?"**.
+* Leemos las tablas de cambio de Progress para replicar solo los deltas (inserts, updates, deletes).
+* Esto garantiza un impacto mínimo en el rendimiento del sistema origen.
+
+### 🧩 Arquitectura: Hexagonal (Domain-Driven Design)
+Para que el "Mundo Progress" no contamine al "Mundo Moderno", usamos una estructura de capas:
+1.  **Dominio (El Corazón):** Contiene las reglas de negocio y las interfaces (contratos). Es agnóstico a la base de datos.
+2.  **Aplicación (El Orquestador):** Aquí viven los "Casos de Uso" (ej. *SincronizarEmpleado*). No sabe cómo se guarda el dato, solo sabe qué pasos seguir.
+3.  **Infraestructura (Los Brazos):** Aquí es donde ocurre la magia técnica. Un brazo toca Progress (ODBC) y otro toca MySQL (TypeORM).
+
+### 🛣️ El Camino: Flujo de Implementación
+Cuando necesites agregar una nueva tabla al espejo o una nueva ruta a la API, este es tu mapa:
+
+> **Paso 1: Identificar el Cambio** → Define la entidad en el `Domain` del módulo.
+> 
+> **Paso 2: Crear el Puente** → Implementa el lector CDC en `Replication` y el escritor en la `Infrastructure` del negocio.
+> 
+> **Paso 3: Orquestar** → Crea el Caso de Uso en la capa de `Application` que una ambos mundos.
+> 
+> **Paso 4: Exponer** → Crea el controlador (API) o el comando (CLI) para disparar la acción.
+
+---
+## 🗺️ Mapa de Navegación (Estructura del Proyecto)
+
+Este diagrama es tu brújula. Si te pierdes, busca en qué carpeta estás y lee su responsabilidad. El proyecto separa el **Negocio (Staff)** de la **Replicación (Bridge)**.
+
+```text
+src/
+├── app.module.ts                 # 🎛️ ORQUESTADOR: Une el Negocio con la Replicación.
+│
+├── database/                     # 🗄️ CAPA GLOBAL DE DATOS (Providers)
+│   ├── database.module.ts        # Configuración de TypeORM / MySQL.
+│   └── progress-odbc.provider.ts # 🔌 El túnel hacia Progress OpenEdge.
+│
+│
+├── modules/                      # 🏗️ DOMINIOS DE NEGOCIO
+│   │
+│   ├── staff-movement/           # 🚀 MÓDULO DE NEGOCIO (Mundo Moderno)
+│   │   ├── staff-movement.module.ts
+│   │   ├── domain/               # 🧠 EL CEREBRO: Reglas puras.
+│   │   │   ├── entities/         # Modelos de datos de la App.
+│   │   │   └── repositories/     # 📝 CONTRATOS: "Qué" debe hacer la DB (sin decir cómo).
+│   │   ├── application/          # ⚙️ LÓGICA: Casos de uso de la API moderna.
+│   │   └── infrastructure/       # 🔌 LOS BRAZOS: Implementación técnica.
+│   │       ├── controllers/      # 🚦 ENDPOINTS: Puerta de entrada para la App.
+│   │       └── persistence/      # 💾 MYSQL: Donde el 'upsert' se hace realidad.
+│   │
+│   └── replication/              # 🔄 MÓDULO DE SINCRONIZACIÓN (El Espejo)
+│       ├── replication.module.ts # Conecta Progress con el Negocio.
+│       ├── application/          # 🧬 EL ADN DEL ESPEJO:
+│       │   └── sync-staff.use-case.ts # 🧠 Lógica: Leer Progress ⮕ Mapear ⮕ Guardar MySQL.
+│       └── infrastructure/       # 🛠️ HERRAMIENTAS DE SINCRONIZACIÓN
+│           ├── cli/              # 💻 COMANDOS: Disparadores manuales (npm run cli).
+│           └── persistence/      # 🔎 LECTOR CDC: Consultas directas a tablas de cambios.
+│
+├── common/                       # 🛠️ CAJA DE HERRAMIENTAS (Global)
+│                                 # Decoradores, Pipes y Excepciones compartidas.
